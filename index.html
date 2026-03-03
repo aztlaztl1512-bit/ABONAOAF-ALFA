@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الاختبار الشامل (5) - أ/ عبدالعزيز الفيفي</title>
+    <style>
+        :root { 
+            --primary: #1a1a1a; --secondary: #b8860b; --accent: #ffd700; 
+            --bg: #fdfdfd; --white: #ffffff; --correct: #1b5e20; --wrong: #b71c1c;
+            --feedback-bg: #fffbf0;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; color: #333; overflow-x: hidden; }
+        #safety-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; color: gold; z-index: 1000000; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: 2rem; }
+        .quiz-card { background: var(--white); width: 100%; max-width: 1000px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.1); border-top: 15px solid var(--primary); padding: 35px; position: relative; }
+        .header { text-align: center; border-bottom: 3px double var(--secondary); margin-bottom: 25px; padding-bottom: 20px; }
+        .status-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #fafafa; padding: 15px; border-radius: 12px; border: 1px solid #ddd; }
+        .q-badge { background: var(--primary); color: var(--accent); padding: 8px 25px; border-radius: 50px; font-weight: bold; border: 1px solid var(--secondary); }
+        .timer-circle { font-weight: 900; font-size: 1.4rem; color: var(--primary); width: 65px; height: 65px; border: 4px solid var(--secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .passage-box { background: #fffde7; padding: 25px; border-radius: 15px; border-right: 10px solid var(--secondary); margin-bottom: 25px; line-height: 2; font-size: 1.25rem; color: #000; display: block; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 25px 0; }
+        .opt-btn { padding: 22px; border: 2px solid #eee; border-radius: 15px; cursor: pointer; transition: 0.3s; font-weight: 600; background: #fff; text-align: center; font-size: 1.1rem; }
+        .opt-btn:hover { border-color: var(--secondary); background: #fffcf0; transform: translateY(-3px); }
+        .correct { background: var(--correct) !important; color: white; border-color: var(--correct) !important; }
+        .wrong { background: var(--wrong) !important; color: white; border-color: var(--wrong) !important; }
+        .feedback-panel { margin-top: 20px; padding: 25px; border-radius: 15px; display: none; background: var(--feedback-bg); border-right: 10px solid var(--primary); }
+        .btn-main { background: var(--primary); color: var(--accent); padding: 18px 60px; border: 2px solid var(--secondary); border-radius: 12px; cursor: pointer; font-size: 1.2rem; font-weight: bold; transition: 0.3s; }
+        .hidden { display: none !important; }
+        .log-item { padding: 20px; margin-bottom: 15px; border-radius: 15px; border-right: 15px solid; background: #fff; border: 1px solid #eee; position: relative; }
+        .small-tag { display: block; margin-top: 10px; font-size: 0.75rem; color: #777; border-top: 1px solid #eee; padding-top: 5px; font-weight: normal; }
+        @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="safety-overlay">
+    <h1>⚠️ نظام حماية المحتوى</h1>
+    <p>حقوق هذا العمل محفوظة للأستاذ: عبدالعزيز الفيفي.</p>
+</div>
+
+<div class="quiz-card" id="quiz-container">
+    <div class="header">
+        <h3 id="owner-tag" style="margin:0; color:var(--secondary);">أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد ✨</h3>
+        <h2 style="margin:10px 0;">اختبار حقيبة القدرات - نموذج ( 5 )</h2>
+    </div>
+
+    <div id="start-screen" style="text-align: center;">
+        <p style="font-size: 1.3rem; color: #444;">مرحباً بك في مراجعة الأقسام (10-11-12) - تم استبدال خيارات "جميع ما سبق".</p>
+        <input type="text" id="userNameInput" placeholder="اكتب اسمك الثلاثي..." style="width: 80%; padding: 20px; border-radius: 12px; border: 2px solid var(--secondary); text-align: center; font-size: 1.3rem; margin-bottom: 30px; outline: none;">
+        <br><button class="btn-main" onclick="startQuiz()">ابدأ مراجعة النموذج 5 🚀</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="status-bar">
+            <div>👤 الطالب: <span id="display-name" style="font-weight: bold; color: var(--secondary);"></span></div>
+            <div class="q-badge" id="display-q-idx"></div>
+            <div id="display-timer" class="timer-circle">45</div>
+        </div>
+        
+        <div id="display-text" class="passage-box"></div>
+        
+        <div id="display-question" style="font-size: 1.5rem; font-weight: bold; margin-bottom: 25px; text-align: center;"></div>
+        <div id="display-options" class="options-grid"></div>
+        
+        <div id="feedback-panel" class="feedback-panel">
+            <b id="fb-title" style="font-size: 1.2rem; display: block; margin-bottom: 10px; color: var(--correct);"></b>
+            <div id="fb-desc" style="line-height: 1.8; color: #333;"></div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 35px;">
+            <button id="next-btn" class="btn-main hidden" onclick="handleNext()">السؤال التالي ⮕</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <div style="text-align: center; background: linear-gradient(135deg, var(--primary), #333); color: var(--accent); padding: 50px; border-radius: 20px; margin-bottom: 40px; border: 3px solid var(--secondary);">
+            <h1 id="res-score" style="margin: 0; font-size: 4.5rem;"></h1>
+            <p id="res-msg" style="font-size: 1.5rem; margin-top: 15px; color: #fff;"></p>
+            <p style="color: var(--secondary); font-weight: bold;">أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد ✨</p>
+        </div>
+        <h3>📚 ملخص المراجعة والتغذية الراجعة للنموذج 5:</h3>
+        <div id="res-logs"></div>
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="btn-main" onclick="location.reload()">إعادة الاختبار 🔄</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const LEGAL_SIGN = "أ / عبدالعزيز الفيفي - ثانوية الأمير عبدالمجيد ✨";
+    const SMALL_TAG_HTML = `<span class="small-tag">${LEGAL_SIGN}</span>`;
+
+    const questionsDB = [
+        { q: "مِحراث : زراعة", opts: ["مِنجل : حصاد", "مِبضع : خياطة", "مِقص : حلاقة", "مِطرقة : بناء"], ans: "مِنجل : حصاد", tip: "العلاقة هي (أداة ووظيفتها المباشرة)؛ المحراث يُستخدم في الزراعة والمنجل يُستخدم في الحصاد.", cat: "تناظر" },
+        { q: "عَرين : أسد", opts: ["وجار : ذئب", "نخلة : تمر", "صقر : سماء", "خلية : عسل"], ans: "وجار : ذئب", tip: "العلاقة هي (المسكن وصاحبه)؛ مسكن الأسد هو العرين ومسكن الذئب هو الوجار.", cat: "تناظر" },
+        { q: "بصر : عين", opts: ["سمع : أذن", "كحل : عين", "نظارة : بصر", "مشي : طريق"], ans: "سمع : أذن", tip: "العلاقة هي (الوظيفة الحسية والعضو المسؤول عنها).", cat: "تناظر" },
+        { q: "النحل : الخلية", opts: ["النمل : القرية", "الجمل : الصحراء", "الحوت : البحر", "الطائر : الجو"], ans: "النمل : القرية", tip: "العلاقة هي (الكائن الحي ومسكنه الفصيح والمحدد)؛ النحل في الخلية والنمل في القرية.", cat: "تناظر" },
+        { q: "فجر : صبح", opts: ["غسق : ليل", "ظهر : عصر", "شتاء : صيف", "غيم : مطر"], ans: "غسق : ليل", tip: "علاقة بداية زمنية؛ الفجر هو افتتاح الصبح والغسق هو افتتاح الليل.", cat: "تناظر" },
+        { q: "من أراد ........ فعليه بالصبر، فإنه ........ النجاح .", opts: ["العلا - مفتاح", "المال - طريق", "السفر - وسيلة", "العلم - أساس"], ans: "العلا - مفتاح", tip: "حكمة؛ الوصول للمعالي يتطلب الصبر الذي هو مفتاح كل نجاح.", cat: "إكمال جمل" },
+        { q: "القناعة ........ يملكه القليلون، وهي الطريق إلى ........ .", opts: ["كنز - السعادة", "صفة - الغنى", "خلق - الراحة", "سلوك - التميز"], ans: "كنز - السعادة", tip: "القناعة كنز، وهي السبيل لتحقيق الرضا والسعادة القلبية.", cat: "إكمال جمل" },
+        { q: "من مشى على الدرب وصل، ومن زرع حصد.", opts: ["إجابة صحيحة سياقاً", "خطأ في الجزء الأول", "خطأ في الجزء الثاني", "الجملة متناقضة"], ans: "إجابة صحيحة سياقاً", tip: "الجملة تعبر عن قانون السببية والاجتهاد.", cat: "خطأ سياقي" },
+        { q: "إن الكلام الجميل يفتح الأبواب المغلقة كما يفتح المفتاح القفل.", opts: ["إجابة صحيحة سياقاً", "خطأ في التشبيه", "خطأ في كلمة يفتح", "خطأ في كلمة القفل"], ans: "إجابة صحيحة سياقاً", tip: "جملة صحيحة تصف أثر الكلمة الطيبة في تذليل الصعاب.", cat: "خطأ سياقي" },
+        { text: "تكرير البترول يهدف بشكل أساسي إلى فصل المكونات المختلفة للزيت الخام عن بعضها (مثل البنزين والديزل) لاستخدامها بشكل نقي.", q: "يُفهم من نص (البترول) أن تكرير النفط يهدف إلى :", opts: ["فصل مكوناته عن بعضها", "زيادة كميته", "تغيير لونه", "تحويله إلى ماء"], ans: "فصل مكوناته عن بعضها", tip: "التكرير يهدف لعزل المشتقات المختلفة عن بعضها.", cat: "استيعاب" },
+        { text: "التصحر هو تدهور الأراضي، ومن أهم أسبابه الرعي الجائر وقطع الأشجار الذي يؤدي لزحف الرمال وتدمير التربة.", q: "ذكر في نص (التصحر) أن من أسباب زحف الرمال :", opts: ["الرعي الجائر وقطع الأشجار", "كثرة الأمطار", "بناء السدود", "زراعة الحدائق"], ans: "الرعي الجائر وقطع الأشجار", tip: "تدمير الغطاء النباتي هو السبب الرئيسي لزحف الرمال.", cat: "استيعاب" },
+        { text: "الفقرة الثانية في نص الطاقة الشمسية تفصل في طرق تحويل الطاقة عبر الخلايا الشمسية وكيفية تخزينها واستغلالها.", q: "علاقة الفقرة الثانية بالأولى في نص (الطاقة الشمسية) :", opts: ["شرح وتفصيل لها", "تضاد معها", "تمهيد لها", "نتيجة عنها"], ans: "شرح وتفصيل لها", tip: "الفقرة الثانية أخذت الفكرة العامة وفصلت في آليات عملها.", cat: "استيعاب" },
+        { q: "سيف : صليل", opts: ["ماء : خرير", "رعد : برق", "شجر : غصن", "نحل : عسل"], ans: "ماء : خرير", tip: "العلاقة هي (الشيء وصوته الفصيح)؛ صليل السيف وخرير الماء.", cat: "تناظر" },
+        { q: "أسد : زئير", opts: ["أفعى : فحيح", "طائر : ريش", "جمل : وبر", "بقرة : حليب"], ans: "أفعى : فحيح", tip: "علاقة (الكائن وصوته الفصيح)؛ زئير الأسد وفحيح الأفعى.", cat: "تناظر" },
+        { q: "حازم : صارم", opts: ["غني : ثري", "شجاع : ضعيف", "طويل : عريض", "عالم : جاهل"], ans: "غني : ثري", tip: "علاقة ترادف؛ فالحازم هو الصارم والغني هو الثري.", cat: "تناظر" },
+        { q: "ليل : سكون", opts: ["نهار : حركة", "سماء : غيوم", "بحر : سمك", "شتاء : برد"], ans: "نهار : حركة", tip: "ارتباط زماني؛ السكون بالليل والحركة بالنهار.", cat: "تناظر" },
+        { q: "يجب أن تكون ........ في تعاملك مع الناس، فلا تكن ........ فتُكسر ولا ........ فتُعصر .", opts: ["مرناً - صلباً - ليناً", "قوياً - ضعيفاً - شديداً", "صادقاً - كاذباً - منافقاً", "صبوراً - عجولاً - غضوباً"], ans: "مرناً - صلباً - ليناً", tip: "حكمة تدعو للتوازن؛ الصلابة تكسر واللين الزائد يُستغل.", cat: "إكمال جمل" },
+        { q: "النجاح هو أن تنتقل من ........ إلى ........ دون أن تفقد حماسك .", opts: ["فشل - فشل", "محطة - محطة", "هدف - هدف", "عمل - عمل"], ans: "فشل - فشل", tip: "النجاح الحقيقي هو المثابرة بعد كل عثرة.", cat: "إكمال جمل" },
+        { q: "لا تعجب من كثرة الأصدقاء في وقت الرخاء، بل اعجب من ثباتهم وقت الشدة.", opts: ["إجابة صحيحة سياقاً", "خطأ في الأصدقاء", "خطأ في الرخاء", "خطأ في الشدة"], ans: "إجابة صحيحة سياقاً", tip: "المعنى صحيح؛ فالشدائد تظهر معادن الأصدقاء الحقيقية.", cat: "خطأ سياقي" },
+        { q: "الظلم ظلمات يوم القيامة، فاحذر من دعوة المظلوم.", opts: ["إجابة صحيحة سياقاً", "خطأ في ظلمات", "خطأ في المظلوم", "خطأ في دعوة"], ans: "إجابة صحيحة سياقاً", tip: "جملة صحيحة تحذر من الظلم وعواقبه.", cat: "خطأ سياقي" },
+        { text: "فيتامين (د) أساسي لنمو العظام، ونقصه الحاد يسبب مرض لين العظام والكساح.", q: "يُفهم من نص (الفيتامينات) أن نقص فيتامين (د) يسبب :", opts: ["لين العظام", "تساقط الشعر", "ضعف النظر", "فقدان الشهية"], ans: "لين العظام", tip: "النص ربط نقص الفيتامين بصحة العظام مباشرة.", cat: "استيعاب" },
+        { text: "كرات الدم البيضاء تعمل كخط دفاع أول يهاجم الميكروبات للدفاع عن الجسم ضد الأمراض.", q: "ما هي وظيفة (كرات الدم البيضاء) كما ورد في النص؟", opts: ["الدفاع عن الجسم ضد الأمراض", "نقل الأوكسجين", "تخثر الدم", "إعطاء الدم لونه الأحمر"], ans: "الدفاع عن الجسم ضد الأمراض", tip: "الوظيفة المناعية هي التخصص الأساسي لكرات الدم البيضاء.", cat: "استيعاب" },
+        { q: "جناح : طائر", opts: ["شراع : سفينة", "عجلات : طريق", "محرك : وقود", "مقعد : راكب"], ans: "شراع : سفينة", tip: "علاقة (جزء أساسي للحركة)؛ الجناح للطيران والشراع للإبحار.", cat: "تناظر" },
+        { q: "غواص : بحر", opts: ["طيار : جو", "مهندس : خريطة", "فلاح : فأس", "طبيب : مرض"], ans: "طيار : جو", tip: "علاقة (الشخص ومكان عمله)؛ الغواص في البحر والطيار في الجو.", cat: "تناظر" },
+        { q: "مكة : المدينة", opts: ["الظهر : العصر", "الشمس : القمر", "العلم : القلم", "البيت : الباب"], ans: "الظهر : العصر", tip: "علاقة فئوية وتعاقبية؛ مكة والمدينة مدن، والظهر والعصر صلوات متتابعة.", cat: "تناظر" },
+        { q: "ذهب : فضة", opts: ["قمح : شعير", "نحل : عسل", "ماء : ثلج", "نار : حطب"], ans: "قمح : شعير", tip: "علاقة فئوية؛ الذهب والفضة معادن، والقمح والشعير حبوب.", cat: "تناظر" },
+        { q: "كن كالشجر يرميه الناس بالحجر ويرميهم بالثمر.", opts: ["إجابة صحيحة سياقاً", "خطأ في الحجر", "خطأ في الثمر", "خطأ في كالشجر"], ans: "إجابة صحيحة سياقاً", tip: "تحث على مقابلة الإساءة بالإحسان.", cat: "خطأ سياقي" },
+        { q: "من كان يؤمن بالله واليوم الآخر فليقل خيراً أو ليصمت.", opts: ["إجابة صحيحة سياقاً", "خطأ في بالله", "خطأ في خيراً", "خطأ في ليصمت"], ans: "إجابة صحيحة سياقاً", tip: "حديث نبوي يحث على حفظ اللسان.", cat: "خطأ سياقي" },
+        { q: "السيرة الحسنة كشجرة الزيتون، لا تنمو سريعاً ولكنها تعيش طويلاً.", opts: ["إجابة صحيحة سياقاً", "خطأ في الزيتون", "خطأ في طويلاً", "خطأ في الحسنة"], ans: "إجابة صحيحة سياقاً", tip: "السمعة الطيبة أثرها يبقى طويلاً.", cat: "خطأ سياقي" },
+        { q: "الكلمة الطيبة صدقة، تفتح القلوب وتؤلف الأرواح.", opts: ["إجابة صحيحة سياقاً", "خطأ في صدقة", "خطأ في تفتح", "خطأ في القلوب"], ans: "إجابة صحيحة سياقاً", tip: "المعنى صحيح؛ فالكلمة الطيبة تقرب بين الناس.", cat: "خطأ سياقي" },
+        { text: "الحمم البركانية المنصهرة التي تخرج لسطح الأرض تسمى 'اللافا'.", q: "في نص (البراكين)، يُفهم أن 'اللافا' هي :", opts: ["الصخور المنصهرة التي تخرج للسطح", "الرماد البركاني", "الغازات السامة", "الحفرة البركانية"], ans: "الصخور المنصهرة التي تخرج للسطح", tip: "اللافا هي المادة المنصهرة بمجرد وصولها لسطح الأرض.", cat: "استيعاب" },
+        { text: "التشفير يهدف لحماية البيانات والرسائل من الاختراق لضمان الخصوصية والأمان.", q: "ورد في نص (التشفير) أن الهدف منه :", opts: ["حماية البيانات من الاختراق", "تسريع الإنترنت", "زيادة مساحة التخزين", "تلوين الشاشة"], ans: "حماية البيانات من الاختراق", tip: "التشفير أداة أمنية لحفظ الخصوصية.", cat: "استيعاب" },
+        { q: "ما مضاد كلمة 'إيجاز'؟", opts: ["إطناب (إطالة)", "اختصار", "بلاغة", "فصاحة"], ans: "إطناب (إطالة)", tip: "الإيجاز هو الاختصار، وضده الإطناب وهو الإطالة في الكلام.", cat: "ارتباط" },
+        { text: "عملية التمثيل الضوئي لصنع الغذاء في النبات تتم بشكل رئيسي في الأوراق الخضراء.", q: "يُفهم من نص (النباتات) أن عملية 'التمثيل الضوئي' تحدث في :", opts: ["الأوراق", "الجذور", "السيقان", "الأزهار"], ans: "الأوراق", tip: "الأوراق هي مصنع الغذاء الرئيسي في النبات.", cat: "استيعاب" },
+        { q: "الغرض من نص (الأمثال) هو :", opts: ["نقل تجارب الأمم وحكمتها", "السخرية من الآخرين", "سرد القصص الخيالية", "تعليم اللغات الأجنبية"], ans: "نقل تجارب الأمم وحكمتها", tip: "الأمثال هي خلاصة حكمة الشعوب وتجاربها عبر التاريخ.", cat: "ارتباط" },
+        { q: "حديد : مِغناطيس", opts: ["فراشة : ضوء", "ورقة : قلم", "كتاب : رف", "ثوب : خزانة"], ans: "فراشة : ضوء", tip: "علاقة انجذاب طبيعي؛ المغناطيس يجذب الحديد والضوء يجذب الفراشة.", cat: "تناظر" },
+        { q: "عود : ثقاب", opts: ["فتيل : شمعة", "ماء : ثلج", "بحر : سمك", "طريق : سيارة"], ans: "فتيل : شمعة", tip: "علاقة تلازم واستخدام لإنتاج الاحتراق والضوء.", cat: "تناظر" },
+        { q: "حوت : بحر", opts: ["نجوم : سماء", "شجر : ثمر", "ماء : كوب", "صورة : إطار"], ans: "نجوم : سماء", tip: "علاقة مكانية وتواجد طبيعي؛ الحوت في البحر والنجوم في السماء.", cat: "تناظر" },
+        { q: "مِقص : قماش", opts: ["سكين : لحم", "قلم : ورقة", "مفتاح : باب", "خاتم : إصبع"], ans: "سكين : لحم", tip: "العلاقة هي (الأداة والمادة التي تقطعها).", cat: "تناظر" }
+    ];
+
+    let currentQ = 0, scoreCount = 0, timerObj, mixedData = [], sName = "", logsList = [];
+    function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+    function startQuiz() {
+        sName = document.getElementById('userNameInput').value;
+        if(!sName.trim()) return alert("لطفاً، أدخل اسمك الثلاثي.");
+        document.getElementById('display-name').innerText = sName;
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        mixedData = shuffle([...questionsDB]);
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        verifyRights();
+        if(currentQ >= mixedData.length) return endQuiz();
+        const item = mixedData[currentQ];
+        document.getElementById('display-q-idx').innerText = `السؤال ${currentQ + 1} / ${questionsDB.length}`;
+        document.getElementById('display-question').innerText = item.q;
+        document.getElementById('feedback-panel').style.display = 'none';
+        document.getElementById('next-btn').classList.add('hidden');
+        
+        const txtBox = document.getElementById('display-text');
+        if(item.text) { 
+            txtBox.innerText = item.text; 
+            txtBox.classList.remove('hidden'); 
+        } else { 
+            txtBox.classList.add('hidden'); 
+        }
+
+        const optBox = document.getElementById('display-options');
+        optBox.innerHTML = '';
+        item.opts.forEach(o => {
+            const b = document.createElement('div');
+            b.className = 'opt-btn';
+            b.innerText = o;
+            b.onclick = () => checkResult(o, b);
+            optBox.appendChild(b);
+        });
+        runTimer();
+    }
+
+    function checkResult(sel, el) {
+        clearInterval(timerObj);
+        const item = mixedData[currentQ];
+        const isOk = (sel === item.ans);
+        document.querySelectorAll('.opt-btn').forEach(b => {
+            b.onclick = null;
+            if(b.innerText === item.ans) b.classList.add('correct');
+            else if(b.innerText === sel) b.classList.add('wrong');
+        });
+        if(isOk) scoreCount++;
+        const p = document.getElementById('feedback-panel');
+        p.style.display = 'block';
+        document.getElementById('fb-title').innerText = isOk ? "إجابة صحيحة ✅" : "إجابة خاطئة ❌";
+        document.getElementById('fb-desc').innerHTML = item.tip + SMALL_TAG_HTML;
+        document.getElementById('next-btn').classList.remove('hidden');
+        logsList.push({ q: item.q, cat: item.cat, state: isOk?'ok':'no', correct: item.ans, tip: item.tip });
+    }
+
+    function runTimer() {
+        let t = 45;
+        const d = document.getElementById('display-timer');
+        d.innerText = t;
+        timerObj = setInterval(() => {
+            t--;
+            d.innerText = t;
+            if(t <= 0) { clearInterval(timerObj); checkResult("N/A", null); }
+        }, 1000);
+    }
+
+    function handleNext() { currentQ++; loadQuestion(); }
+
+    function endQuiz() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('res-score').innerText = `${scoreCount} / ${questionsDB.length}`;
+        document.getElementById('res-msg').innerText = `تهانينا يا ${sName}! تفضل بمراجعة الأداء التعليمي.`;
+        const box = document.getElementById('res-logs');
+        box.innerHTML = '';
+        logsList.forEach((l, i) => {
+            const div = document.createElement('div');
+            div.className = `log-item ${l.state==='ok'?'log-ok':'log-no'}`;
+            div.innerHTML = `<strong>س${i+1}: [${l.cat}] ${l.q}</strong><br>الجواب الصحيح: <span style="color:var(--correct)">${l.correct}</span><br><div style="margin-top:10px; font-size:0.9rem; color:#444; border-top:1px solid #eee; padding-top:8px;">💡 الشرح التعليمي: ${l.tip}${SMALL_TAG_HTML}</div>`;
+            box.appendChild(div);
+        });
+    }
+</script>
+</body>
+</html>
